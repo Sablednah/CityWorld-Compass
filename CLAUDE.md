@@ -52,6 +52,11 @@ passed on 2026-10-17 against CityWorld dev builds carrying the 6.6.0 API.
 
 ## Releasing
 
+**1.0.1 is released** (2026-12-08): tag `v1.0.1` (`7eff547` on `mc26.2`), CurseForge files 10139901–10139906, the
+search hardening, built against CityWorld 7.4.0 (range still `[6.6.0,)`). The self-test's loot-rate check now rolls
+`getRandomItems(params, seed)`: on the level random it raced the server thread and vanilla's threading detector threw
+(1.20.1, 2026-12-08). The release announcer is run by hand after each release, as for CityWorld.
+
 **1.0.0 is released** (2026-10-18): tag `v1.0.0` (`7740b169` on `mc26.2`), CurseForge project **1752214** (https://www.curseforge.com/minecraft/mc-mods/cityworld-urban-compass), files
 9240462–9240467, built against the released CityWorld 6.6.0 jars (six self-tests PASS without `CW_RANGE`, halt/exit scan
 0, the 1.20.1 jar's overrides SRG-named). GitHub: https://github.com/Sablednah/CityWorld-Compass (public, default
