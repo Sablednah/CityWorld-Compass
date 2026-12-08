@@ -64,13 +64,15 @@ public final class SelfTest {
                     net.minecraft.world.level.storage.loot.LootDataType.TABLE, new ResourceLocation("cityworld", "chests/building")));
             var extra = server.getLootData().getElement(new net.minecraft.world.level.storage.loot.LootDataId<>(
                     net.minecraft.world.level.storage.loot.LootDataType.TABLE, new ResourceLocation("cityworld", "chests/building_extra")));
+            // A seeded roll, never the level's own random: this runs off the server thread, and vanilla's threading
+            // detector throws when both touch the level random at once (1.20.1 did, 2026-12-08).
             for (int i = 0; i < rolls; i++) {
                 LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
                         .create(LootContextParamSets.CHEST);
-                for (ItemStack s : table.getRandomItems(params))
+                for (ItemStack s : table.getRandomItems(params, i))
                     if (s.is(CityWorldCompass.URBAN_COMPASS.get()))
                         compasses++;
-                for (ItemStack s : extra.getRandomItems(params))
+                for (ItemStack s : extra.getRandomItems(params, i))
                     if (s.is(CityWorldCompass.URBAN_COMPASS.get()))
                         extraHits++;
             }
