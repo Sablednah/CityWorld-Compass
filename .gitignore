@@ -40,3 +40,6 @@ server.log
 ### Raw Pixabay recordings (licensed for the cut clips in the jar, not for redistribution as files) ###
 art/*/sounds/*.mp3
 tools
+
+### The production client run folder (gradlew prodClient) ###
+prodrun/
