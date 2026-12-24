@@ -1,34 +1,13 @@
+// CityWorld Compass on Fabric (26.3). Minecraft 26.x ships unobfuscated, so this is Loom's no-remap plugin
+// (net.fabricmc.fabric-loom): no mappings, mods on the plain configurations, the jar is the shipped one.
 plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'java-library'
-    id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.147'
-    id 'idea'
 }
 
-tasks.named('wrapper', Wrapper).configure {
-    distributionType = Wrapper.DistributionType.BIN
-}
-
-// The jar carries the Minecraft version it was built against, on EVERY branch:
-// cityworld_compass-1.0.0+mc26.2.jar. All version branches share a mod_version, so the files would
-// otherwise be indistinguishable in a mods folder. The version INSIDE neoforge.mods.toml stays plain.
-version = "${mod_version}+mc${minecraft_version}"
+// The jar carries the Minecraft version and the loader: cityworld_compass-1.0.1+mc26.3-fabric.jar.
+version = "${mod_version}+mc${minecraft_version}-fabric"
 group = mod_group_id
-
-// A Windows-side client build gets its own build directory so it never tries to replace artifacts the
-// WSL dev server holds open (Standards learned this one: a shared build/ fails with "Unable to delete file").
-if (project.hasProperty('winClient')) {
-    layout.buildDirectory = layout.projectDirectory.dir("build-win-${project.winClient}")
-}
-
-sourceSets.main.resources {
-    srcDir('src/generated/resources')
-    exclude("**/*.bbmodel")
-    exclude("src/generated/**/.cache")
-}
-
-repositories {
-}
 
 base {
     archivesName = mod_id
@@ -37,84 +16,50 @@ base {
 // This line's players run Java 25.
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
-neoForge {
-    version = project.neo_version
-
-    if (project.parchment_minecraft_version?.trim() && project.parchment_mappings_version?.trim()) {
-        parchment {
-            minecraftVersion = project.parchment_minecraft_version
-            mappingsVersion = project.parchment_mappings_version
-        }
-    }
-
+loom {
     runs {
-        client {
-            client()
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
-        // A second pair of hands: TestBuddy auto-joins the dev server, no second account needed.
-        clientBuddy {
-            client()
-            programArguments.addAll '--username', 'TestBuddy',
-                    '--quickPlayMultiplayer', "127.0.0.1:${project.dev_server_port}".toString()
-            gameDirectory = file('runBuddy')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
-        server {
-            server()
-            // A world per Minecraft line: a 26.x server pointed at an older world upgrades it in place.
-            gameDirectory = file("run-mc${project.minecraft_version}")
-            // Capped: sibling dev servers and their Gradle daemons share one box.
-            jvmArgument '-Xmx2G'
-            programArgument '--nogui'
-            programArguments.addAll '--port', project.dev_server_port
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            // -Pselftest -> runs SelfTest on ServerStartedEvent. A -D on the gradlew line lands on
-            // GRADLE's JVM, not the forked server, so it has to be translated here.
-            systemProperty 'cityworld_compass.selftest', project.hasProperty('selftest') ? 'true' : 'false'
-        }
-
-        gameTestServer {
-            type = "gameTestServer"
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
-        data {
-            data()
-            programArguments.addAll '--mod', project.mod_id, '--all',
-                    '--output', file('src/generated/resources/').getAbsolutePath(),
-                    '--existing', file('src/main/resources/').getAbsolutePath()
-        }
-
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
-        }
+        server { runDir = "run-mc${project.minecraft_version}-fabric" }
+        client { runDir = "run-mc${project.minecraft_version}-fabric" }
     }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
-    }
-}
-
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
-    // CityWorld's public API (me.daddychurchill.CityWorld.api). compileOnly: the player installs CityWorld itself,
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // CityWorld's public API (me.daddychurchill.CityWorld.api). Compile-only: the player installs CityWorld itself,
     // and the jar must never carry a copy. GPL-3, so this mod is GPL-3 too.
     compileOnly files(project.cityworld_jar)
 }
 
-// The dev server needs CityWorld in its mods folder (a compileOnly jar is not on the run classpath).
-tasks.register('copyCityWorld', Copy) {
-    from project.cityworld_jar
-    into "run-mc${project.minecraft_version}/mods"
+// The self-test on a PRODUCTION server (the jar as shipped, Fabric API and CityWorld's own jar,
+// loaded by Fabric Loader as a player's server loads them): scripts/selftest.sh runs this and ends it on
+// "COMPASS SELFTEST: complete". Nothing here is in the shipped jar.
+configurations { productionRuntimeMods }
+dependencies {
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+tasks.register('runSelfTest', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    runDir = file("run-mc${project.minecraft_version}-fabric")
+    mods.from(files(project.cityworld_jar))
+    jvmArgs.addAll('-Xmx4G', '-Dcityworld_compass.selftest=true')
+    programArgs.add('--nogui')
+}
+
+// A PRODUCTION client (the real game with this jar and CityWorld's), for looking at the screen and the needle as a
+// player sees them: ./gradlew prodClient [-PprodMods=<folder of more jars>] [-PprodWorld=<save in prodrun/saves>]
+tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    runDir = file('prodrun')
+    useXVFB = false
+    mods.from(files(project.cityworld_jar))
+    if (project.hasProperty('prodMods'))
+        mods.from(fileTree(project.property('prodMods')) { include '*.jar' })
+    jvmArgs.add('-Xmx4G')
+    if (project.hasProperty('prodJvmArgs'))
+        jvmArgs.addAll(project.property('prodJvmArgs').toString().split(' ') as List)
+    if (project.hasProperty('prodWorld'))
+        programArgs.addAll('--quickPlaySingleplayer', project.property('prodWorld'))
+    programArgs.addAll('--username', 'CompassDev')
 }
 
 // ---------------------------------------------------------------------------
@@ -142,37 +87,19 @@ var buildTime = commitEpoch
         : "unknown"
 logger.lifecycle("Build stamp: ${buildCommit} on ${buildBranch} at ${buildTime}")
 
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
-    var replaceProperties = [
-            minecraft_version      : minecraft_version,
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            neo_version_range      : neo_version_range,
-            loader_version_range   : loader_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
-            mod_authors            : mod_authors,
-            mod_description        : mod_description,
-            build_commit           : buildCommit,
-            build_branch           : buildBranch,
-            build_time             : buildTime,
-            cityworld_version_range: cityworld_version_range,
-    ]
-    inputs.properties replaceProperties
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
+processResources {
+    var props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, mod_description: mod_description,
+                 mod_license: mod_license, fabric_minecraft_version_range: fabric_minecraft_version_range,
+                 fabric_cityworld_version_range: fabric_cityworld_version_range]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
 }
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
 
 tasks.named('jar', Jar) {
     manifest {
         attributes([
                 "Implementation-Title"  : mod_name,
-                "Implementation-Version": "${mod_version}+mc${minecraft_version}".toString(),
+                "Implementation-Version": "${mod_version}+mc${minecraft_version}-fabric".toString(),
                 "Build-Commit"          : buildCommit,
                 "Build-Branch"          : buildBranch,
                 "Build-Time"            : buildTime,
@@ -180,26 +107,6 @@ tasks.named('jar', Jar) {
     }
 }
 
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            from components.java
-        }
-    }
-    repositories {
-        maven {
-            url "file://${project.projectDir}/repo"
-        }
-    }
-}
-
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-}
-
-idea {
-    module {
-        downloadSources = true
-        downloadJavadoc = true
-    }
 }
