@@ -14,26 +14,20 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /**
- * Dev check, run only with {@code -Dcityworld_compass.selftest=true} (gradle {@code -Pselftest}): the menu, a few
+ * Dev check, run only with {@code -Dcityworld_compass.selftest=true} (gradle {@code runSelfTest}): the menu, a few
  * searches through CityWorld's API, the recipe, and the chest loot rate. It logs {@code COMPASS SELFTEST} lines and
  * never stops the server: the script that started it does that.
  */
-@Mod.EventBusSubscriber(modid = CityWorldCompass.MODID)
 public final class SelfTest {
 
     private SelfTest() {
     }
 
-    @SubscribeEvent
-    static void onStarted(ServerStartedEvent event) {
+    static void onStarted(MinecraftServer server) {
         if (!Boolean.getBoolean("cityworld_compass.selftest"))
             return;
-        MinecraftServer server = event.getServer();
         new Thread(() -> run(server), "cityworld-compass-selftest").start();
     }
 

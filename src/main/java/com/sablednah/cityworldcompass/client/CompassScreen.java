@@ -88,7 +88,7 @@ public final class CompassScreen extends Screen {
 
     private void seek() {
         if (this.choices != null && this.choices.getSelected() != null) {
-            Network.sendToServer(new Network.Seek(this.choices.getSelected().entry.id(), this.menu.mainHand()));
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new Network.Seek(this.choices.getSelected().entry.id(), this.menu.mainHand()));
             this.onClose();
         }
     }

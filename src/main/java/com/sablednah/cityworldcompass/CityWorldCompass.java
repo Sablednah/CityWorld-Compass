@@ -1,65 +1,48 @@
 package com.sablednah.cityworldcompass;
 
-import com.mojang.logging.LogUtils;
-import com.mojang.serialization.Codec;
+import java.util.function.Supplier;
 
+import com.mojang.logging.LogUtils;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.common.loot.IGlobalLootModifier;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.FMLEnvironment;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
 
 import org.slf4j.Logger;
 
 /**
  * CityWorld Compass: Nature's Compass for CityWorld's cities. Right-click, pick a kind of place, and the needle
  * points to the nearest one. The search is CityWorld's ({@code CityWorldAPI.findables} / {@code find}): it reads the
- * city plan, so nothing is generated to answer it. (Forge 1.20.1: FML injects nothing, so the bus comes from
- * {@code FMLJavaModLoadingContext}.)
+ * city plan, so nothing is generated to answer it. (Fabric: the main entrypoint.)
  */
-@Mod(CityWorldCompass.MODID)
-public final class CityWorldCompass {
+public final class CityWorldCompass implements ModInitializer {
 
     public static final String MODID = "cityworld_compass";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
-    public static final RegistryObject<Item> URBAN_COMPASS = ITEMS.register("urban_compass",
-            () -> new UrbanCompassItem(new Item.Properties().stacksTo(1)));
+    private static Item urbanCompass;
+    /** The item, registered as the mod starts. A supplier, as the Forge line's registry object is, so its callers match. */
+    public static final Supplier<Item> URBAN_COMPASS = () -> urbanCompass;
 
-    public static final DeferredRegister<Codec<? extends IGlobalLootModifier>> LOOT_MODIFIERS = DeferredRegister
-            .create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MODID);
-    static {
-        LOOT_MODIFIERS.register("cityworld_chests", CityWorldChestLoot.CODEC);
-    }
-
-    public CityWorldCompass() {
-        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
-        ITEMS.register(modBus);
-        LOOT_MODIFIERS.register(modBus);
-        modBus.addListener(CityWorldCompass::creativeTab);
-        if (FMLEnvironment.dist.isClient())
-            modBus.addListener(com.sablednah.cityworldcompass.client.ClientHandlers::setup);
+    @Override
+    public void onInitialize() {
+        Config.load();
+        urbanCompass = Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(MODID, "urban_compass"),
+                new UrbanCompassItem(new Item.Properties().stacksTo(1)));
+        CityWorldChestLoot.register();
         Network.register();
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
-        LOGGER.info("CityWorld Compass {} initialising", ModLoadingContext.get().getActiveContainer().getModInfo().getVersion());
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) ->
-                        Search.forget(e.getEntity().getUUID()));
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.minecraftforge.event.server.ServerStoppedEvent e) -> Search.forget(null));
-    }
-
-    private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES)
-            event.accept(URBAN_COMPASS);
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.accept(urbanCompass));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Search.forget(handler.getPlayer().getUUID()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> Search.forget(null));
+        ServerLifecycleEvents.SERVER_STARTED.register(SelfTest::onStarted);
+        LOGGER.info("CityWorld Compass {} initialising", FabricLoader.getInstance().getModContainer(MODID)
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("?"));
     }
 }
