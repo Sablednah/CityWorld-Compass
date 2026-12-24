@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["Sablednah"],
+  "contact": { "homepage": "https://www.curseforge.com/minecraft/mc-mods/cityworld-urban-compass", "sources": "https://github.com/Sablednah/CityWorld-Compass", "issues": "https://github.com/Sablednah/CityWorld-Compass/issues" },
+  "license": "${mod_license}",
+  "icon": "cityworld_compass-icon.png",
+  "environment": "*",
+  "entrypoints": { "main": ["com.sablednah.cityworldcompass.CityWorldCompass"], "client": ["com.sablednah.cityworldcompass.client.ClientHandlers"] },
+  "depends": { "fabricloader": ">=0.16", "fabric-api": "*", "minecraft": "${fabric_minecraft_version_range}", "java": ">=21", "cityworld": "${fabric_cityworld_version_range}" }
+}

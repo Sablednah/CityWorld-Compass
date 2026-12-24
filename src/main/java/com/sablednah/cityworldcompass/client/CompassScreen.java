@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import com.sablednah.cityworldcompass.Network;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -19,7 +20,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import org.jspecify.annotations.Nullable;
 
@@ -91,7 +91,7 @@ public final class CompassScreen extends Screen {
 
     private void seek() {
         if (this.choices != null && this.choices.getSelected() != null) {
-            ClientPacketDistributor.sendToServer(new Network.Seek(this.choices.getSelected().entry.id(), this.menu.mainHand()));
+            ClientPlayNetworking.send(new Network.Seek(this.choices.getSelected().entry.id(), this.menu.mainHand()));
             this.onClose();
         }
     }
