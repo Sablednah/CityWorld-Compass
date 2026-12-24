@@ -4,14 +4,14 @@ import java.util.List;
 
 import io.netty.buffer.ByteBuf;
 
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** The two messages: the server's menu for the screen, and the player's pick back. */
 public final class Network {
@@ -51,14 +51,11 @@ public final class Network {
         }
     }
 
-    static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
-        registrar.playToClient(OpenMenu.TYPE, OpenMenu.CODEC,
-                (payload, context) -> com.sablednah.cityworldcompass.client.ClientHandlers.openMenu(payload));
-        registrar.playToServer(Seek.TYPE, Seek.CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer player)
-                Search.seek(player, payload.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND,
-                        payload.id());
-        });
+    /** Both messages' types, and the server's side of them. The client's is {@code client.ClientHandlers}. */
+    static void register() {
+        PayloadTypeRegistry.playS2C().register(OpenMenu.TYPE, OpenMenu.CODEC);
+        PayloadTypeRegistry.playC2S().register(Seek.TYPE, Seek.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Seek.TYPE, (payload, context) -> Search.seek(context.player(),
+                payload.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, payload.id()));
     }
 }

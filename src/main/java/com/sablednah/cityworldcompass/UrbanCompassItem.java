@@ -2,6 +2,7 @@ package com.sablednah.cityworldcompass;
 
 import java.util.List;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The compass. Use: open the menu. Sneak-use: search again for what it already seeks (from where you stand now).
@@ -36,7 +36,7 @@ public final class UrbanCompassItem extends Item {
                 if (menu.isEmpty())
                     server.displayClientMessage(Component.translatable("cityworld_compass.not_cityworld"), true);
                 else
-                    PacketDistributor.sendToPlayer(server,
+                    ServerPlayNetworking.send(server,
                             new Network.OpenMenu(menu, hand == InteractionHand.MAIN_HAND, current));
             }
         }
