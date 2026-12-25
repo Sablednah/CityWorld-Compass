@@ -8,6 +8,7 @@
   "cityworld_compass.group.shop": "Shop",
   "cityworld_compass.group.district": "District",
   "cityworld_compass.group.building": "Building",
+  "cityworld_compass.what.city": "city",
   "cityworld_compass.searching": "Seeking the nearest %s...",
   "cityworld_compass.found": "%s: %s blocks away",
   "cityworld_compass.none": "No %s within %s blocks",
