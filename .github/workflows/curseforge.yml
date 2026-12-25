@@ -1,8 +1,9 @@
 name: Publish to CurseForge
 
 # Publishing a GitHub release publishes to CurseForge too. Every jar attached to the release is
-# uploaded, with the Minecraft version read from its filename (cityworld_compass-1.0.0+mc26.2.jar) and the
-# release body used as the changelog.
+# uploaded, with the Minecraft version read from its filename (cityworld_compass-1.0.0+mc26.2.jar; a Fabric jar's
+# +mc26.2-fabric gives "26.2-fabric", which the upload script splits into version and loader) and the release body
+# used as the changelog.
 #
 # Setup, once:
 #   1. Create an API token at https://legacy.curseforge.com/account/api-tokens

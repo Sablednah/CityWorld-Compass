@@ -50,7 +50,33 @@ CW_RANGE='[6.5.0,)' scripts/selftest.sh jdk25     # fresh world, the COMPASS SEL
 Each line's `cityworld_jar` in `gradle.properties` points at that CityWorld worktree's jar. All six self-tests
 passed on 2026-10-17 against CityWorld dev builds carrying the 6.6.0 API.
 
+### Fabric lines (since 1.1.0)
+
+Six more branches, `mc<version>-fabric`, each off its NeoForge or Forge line, in
+`../CityWorld-Compass-worktrees/mc<version>-fabric`; the jar is `cityworld_compass-<v>+mc<mc>-fabric.jar`. Loom
+(`fabric-loom` with Mojang mappings on 1.20.1, 1.21.1 and 1.21.11; `net.fabricmc.fabric-loom`, no mappings line, on
+26.x), compiled against that CityWorld Fabric worktree's jar. Needs CityWorld 7.7.1+ (its first Fabric release).
+`Search`, the screen, the item and the assets are the NeoForge line's; what differs:
+
+- **No config system**: `Config` reads and writes `config/cityworld_compass-startup.toml` itself (`-common.toml` on
+  1.20.1), the NeoForge file's name and keys.
+- **No loot modifiers**: `CityWorldChestLoot` adds a pool to every `cityworld:chests/*` table (never `_extra`) that
+  rolls the table `cityworld_compass:chests/urban_compass`, where the 0.005 chance is. 26.3's loot JSON takes ONE
+  `"condition": {...}`: the older `"conditions"` list is silently ignored there (the self-test read 4000 of 4000).
+- **Networking**: `PayloadTypeRegistry` with `ServerPlayNetworking` / `ClientPlayNetworking` (1.20.1: `FabricPacket`
+  and `PacketType`); the client half is a `ClientModInitializer`.
+- **Testing**: `scripts/selftest.sh <jdk21|jdk25> [port]` there runs a PRODUCTION Fabric server (`gradlew
+  runSelfTest`: the jar as shipped). A server proves nothing about a client: `gradlew prodClient` with
+  `devtools/shotmod-fabric` (CityWorld's screenshot helper plus `useitem` and `enter`) drives a production client;
+  the rig is on Vivo at `~/dev/CityWorld-addons-fabric` (`go.sh <line> <shots file>`).
+
+A fix lands on `mc26.2` and goes to the other eleven lines. The NeoForge and Fabric self-tests take a port, so one
+of each can run at once on different ports.
+
 ## Releasing
+
+**A release is twelve jars** (six NeoForge/Forge, six Fabric) on one GitHub release; the upload script reads the
+loader from a jar's `-fabric` suffix (Fabric tag, Fabric API as a second required dependency).
 
 **1.0.1 is released** (2026-12-08): tag `v1.0.1` (`7eff547` on `mc26.2`), CurseForge files 10139901–10139906, the
 search hardening, built against CityWorld 7.4.0 (range still `[6.6.0,)`). The self-test's loot-rate check now rolls

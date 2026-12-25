@@ -20,6 +20,8 @@ nearest one. Nature's Compass, for the city.
 - Or find one: about one CityWorld chest in 200 holds one.
 
 **Needs [CityWorld](https://www.curseforge.com/minecraft/mc-mods/cityworld-reforged) 6.6.0 or later.** Minecraft
-1.20.1 (Forge), 1.21.1, 1.21.11, 26.1, 26.2 and 26.3 (NeoForge).
+1.20.1, 1.21.1, 1.21.11, 26.1, 26.2 and 26.3, on **Fabric** and on **NeoForge** (Forge on 1.20.1): pick the file for
+your loader. The Fabric files need CityWorld 7.7.1 or later and
+[Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
 
 **For server owners:** `searchRadius` (default 3000 blocks) and `searchSeconds` (default 60) in the mod's config.

@@ -14,6 +14,11 @@ industrial district, a named building like the Winchester — and the needle poi
 - **Get one** by crafting (a compass ringed with bricks, lodestones in the corners) or, very rarely, from a CityWorld
   chest.
 
-Needs CityWorld 6.6.0 or later. On CurseForge: https://www.curseforge.com/minecraft/mc-mods/cityworld-urban-compass Six Minecraft lines: 1.20.1 (Forge), 1.21.1, 1.21.11, 26.1, 26.2 and 26.3 (NeoForge).
+Needs CityWorld 6.6.0 or later (on Fabric: CityWorld 7.7.1 or later, and Fabric API). On CurseForge:
+https://www.curseforge.com/minecraft/mc-mods/cityworld-urban-compass
+
+Six Minecraft versions, 1.20.1, 1.21.1, 1.21.11, 26.1, 26.2 and 26.3, each on Fabric and on NeoForge (Forge on
+1.20.1). A Fabric jar says so in its name (`+mc26.2-fabric`); each loader has a branch of its own (`mc26.2`,
+`mc26.2-fabric`).
 
 GPL-3.0-only, like CityWorld, whose API it builds on.

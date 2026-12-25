@@ -17,6 +17,14 @@ BASE="https://minecraft.curseforge.com"
 
 JAR="${1:?usage: curseforge-upload.sh <jar> <minecraft-version> <changelog-file> [release-type]}"
 MC_VERSION="${2:?missing minecraft version, e.g. 26.2}"
+
+# A Fabric jar carries its loader after the Minecraft version: cityworld_compass-1.1.0+mc1.21.1-fabric.jar gives the workflow
+# "1.21.1-fabric". The Minecraft version is the part before the dash, and the loader is the part after it; with no
+# dash the loader follows from the Minecraft version, as it always has (below). The rule is CityWorld ReForged's.
+LOADER_SUFFIX=""
+case "$MC_VERSION" in
+    *-*) LOADER_SUFFIX="${MC_VERSION#*-}"; MC_VERSION="${MC_VERSION%%-*}" ;;
+esac
 CHANGELOG_FILE="${3:?missing changelog file}"
 RELEASE_TYPE="${4:-release}"
 
@@ -47,9 +55,19 @@ if [ -z "$MC_ID" ]; then
 fi
 
 # The modloader tag, so the file is filtered correctly on the site: Forge for 1.20.x, NeoForge for the rest.
-case "$MC_VERSION" in
-    1.20.*) LOADER=Forge ;;
-    *)      LOADER=NeoForge ;;
+# A jar that says its loader in the name (the Fabric lines) wins: keyed off the Minecraft version alone, a Fabric jar
+# would go up as NeoForge. An unknown suffix stops the upload rather than guess.
+case "$LOADER_SUFFIX" in
+    fabric) LOADER=Fabric ;;
+    "")
+        case "$MC_VERSION" in
+            1.20.*) LOADER=Forge ;;
+            *)      LOADER=NeoForge ;;
+        esac
+        ;;
+    *)
+        echo "!! Unknown loader '$LOADER_SUFFIX' in the jar's version '$MC_VERSION-$LOADER_SUFFIX'." >&2
+        exit 1 ;;
 esac
 LOADER_ID="$(jq -r --arg l "$LOADER" 'map(select(.name == $l)) | .[0].id // empty' <<<"$VERSIONS_JSON")"
 [ -n "$LOADER_ID" ] || echo "!! Warning: no '$LOADER' modloader tag found; uploading without it." >&2
@@ -85,20 +103,27 @@ echo "   Minecraft $MC_VERSION = $MC_ID${LOADER_ID:+, $LOADER = $LOADER_ID}, Cli
 MOD_VERSION="$(basename "$JAR" .jar | sed -n 's/^cityworld_compass-\(.*\)+mc.*$/\1/p')"
 if [ -n "$MOD_VERSION" ]; then
     DISPLAY_NAME="CityWorld Compass $MOD_VERSION / MC $MC_VERSION"
+    # Two jars of one Minecraft version must not read the same in the file list.
+    [ "$LOADER" = "Fabric" ] && DISPLAY_NAME="$DISPLAY_NAME (Fabric)"
 else
     DISPLAY_NAME="$(basename "$JAR" .jar)"
 fi
 
-# CityWorld is a required dependency (the compass searches its city plan); the version floor, 6.6.0, is in the
-# jar's mods.toml, since CurseForge relations carry no version.
+# CityWorld is a required dependency (the compass searches its city plan); the version floor (6.6.0, and 7.7.1 on
+# Fabric) is in the jar's own metadata, since CurseForge relations carry no version. A Fabric jar needs Fabric API
+# too (curseforge.com/minecraft/mc-mods/fabric-api, project 306612). Relations go by slug, not project id.
+RELATIONS='{"projects":[{"slug":"cityworld-reforged","type":"requiredDependency"}]}'
+if [ "$LOADER" = "Fabric" ]; then
+    RELATIONS='{"projects":[{"slug":"cityworld-reforged","type":"requiredDependency"},{"slug":"fabric-api","type":"requiredDependency"}]}'
+fi
 METADATA="$(jq -n \
     --rawfile changelog "$CHANGELOG_FILE" \
     --arg displayName "$DISPLAY_NAME" \
     --arg releaseType "$RELEASE_TYPE" \
     --argjson gameVersions "$GAME_VERSIONS" \
+    --argjson relations "$RELATIONS" \
     '{changelog: $changelog, changelogType: "markdown", displayName: $displayName,
-      releaseType: $releaseType, gameVersions: $gameVersions,
-      relations: {projects: [{slug: "cityworld-reforged", type: "requiredDependency"}]}}')"
+      releaseType: $releaseType, gameVersions: $gameVersions, relations: $relations}')"
 
 if [ -n "${CURSEFORGE_DEBUG:-}" ]; then
     # The metadata carries no credentials, so it is safe to print when diagnosing a rejection.
