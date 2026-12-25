@@ -78,6 +78,13 @@ of each can run at once on different ports.
 **A release is twelve jars** (six NeoForge/Forge, six Fabric) on one GitHub release; the upload script reads the
 loader from a jar's `-fabric` suffix (Fabric tag, Fabric API as a second required dependency).
 
+**1.1.0 is released** (2026-12-25): tag `v1.1.0` (`214230e` on `mc26.2`), CurseForge files 10590001–10590018 (twelve:
+Fabric and NeoForge/Forge on six versions), the first Fabric jars and "Seeking the nearest city" (it read "nearest
+Nearest city"). Built against CityWorld 8.0.0 (ranges `[6.6.0,)` and, on Fabric, `>=7.7.1`). All twelve self-tests
+PASS, halt/exit scan 0, and the jars were rebuilt from the release commits and compared entry by entry with the
+tested ones (only the manifest differed). Seen on production Fabric clients on Vivo: the screen, the pick and the
+needle on all six lines, the new wording on 26.1.
+
 **1.0.1 is released** (2026-12-08): tag `v1.0.1` (`7eff547` on `mc26.2`), CurseForge files 10139901–10139906, the
 search hardening, built against CityWorld 7.4.0 (range still `[6.6.0,)`). The self-test's loot-rate check now rolls
 `getRandomItems(params, seed)`: on the level random it raced the server thread and vanilla's threading detector threw
