@@ -99,14 +99,18 @@ public final class Search {
             return;
         }
         String title = wanted.get().title();
+        // what the messages call it: CityWorld's menu title for a city is "Nearest city", and "Seeking the nearest
+        // Nearest city..." reads badly
+        Component what = id.equals("city") ? Component.translatable("cityworld_compass.what.city")
+                : Component.literal(title);
         BlockPos from = player.blockPosition();
         int radius = Config.RADIUS.get();
         long budget = Config.BUDGET_SECONDS.get() * 1000L;
-        player.displayClientMessage(Component.translatable("cityworld_compass.searching", title), true);
+        player.displayClientMessage(Component.translatable("cityworld_compass.searching", what), true);
         long started = System.nanoTime();
         var ticker = TICKER.scheduleAtFixedRate(() -> level.getServer().execute(() -> {
             if (SEARCHING.contains(player.getUUID()))
-                player.displayClientMessage(Component.translatable("cityworld_compass.still_searching", title,
+                player.displayClientMessage(Component.translatable("cityworld_compass.still_searching", what,
                         (System.nanoTime() - started) / 1_000_000_000L), true);
         }), 2, 2, java.util.concurrent.TimeUnit.SECONDS);
         WORKERS.execute(() -> {
@@ -144,8 +148,8 @@ public final class Search {
                 } else {
                     unpoint(stack); // the needle spins
                     player.displayClientMessage(gaveUp
-                            ? Component.translatable("cityworld_compass.gave_up", title, budget / 1000)
-                            : Component.translatable("cityworld_compass.none", title, radius), true);
+                            ? Component.translatable("cityworld_compass.gave_up", what, budget / 1000)
+                            : Component.translatable("cityworld_compass.none", what, radius), true);
                 }
             });
         });
